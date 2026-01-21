@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistem Pakar Deteksi Penyakit</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+
+<style>
+body{
+    min-height:100vh;
+    background:linear-gradient(135deg,#667eea,#764ba2);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-family:'Segoe UI',sans-serif;
+}
+.glass-card{
+    background:rgba(255,255,255,0.25);
+    backdrop-filter:blur(15px);
+    border-radius:22px;
+    padding:40px;
+    max-width:760px;
+    width:100%;
+    box-shadow:0 25px 50px rgba(0,0,0,.3);
+}
+h1{color:#fff;font-weight:800}
+.subtitle{color:#eee}
+.form-control{border-radius:14px;padding:12px}
+.btn-main{border-radius:30px;padding:12px 35px;font-weight:bold}
+.result-card{
+    background:#fff;
+    border-radius:18px;
+    padding:25px;
+    margin-top:30px;
+    display:none;
+}
+.badge-level{padding:8px 16px;border-radius:20px}
+.user-info img{
+    width:50px;
+    border-radius:50%;
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div class="glass-card" id="loginCard" data-aos="zoom-in">
+    <h1 class="text-center">🔐 Login</h1>
+    <p class="subtitle text-center">Pilih metode login</p>
+
+    <!-- LOGIN MANUAL -->
+    <div class="mb-3">
+        <label class="text-white">Username</label>
+        <input type="text" id="username" class="form-control">
+    </div>
+    <div class="mb-3">
+        <label class="text-white">Password</label>
+        <input type="password" id="password" class="form-control">
+    </div>
+    <div class="text-center mb-4">
+        <button class="btn btn-success btn-main" onclick="loginManual()">Login Manual</button>
+    </div>
+
+    <hr class="text-white">
+
+    <!-- LOGIN GOOGLE -->
+    <p class="text-white text-center">atau</p>
+    <div id="g_id_onload"
+         data-client_id="ISI_CLIENT_ID_KAMU_DISINI"
+         data-callback="handleCredentialResponse">
+    </div>
+
+    <div class="g_id_signin"
+         data-theme="outline"
+         data-size="large"
+         data-shape="pill">
+    </div>
+</div>
+
+<!-- APLIKASI -->
+<div class="glass-card d-none" id="appCard" data-aos="fade-up">
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="user-info d-flex align-items-center gap-2">
+            <img id="userPhoto" src="">
+            <div>
+                <div class="text-white fw-bold" id="userName"></div>
+                <small class="text-white" id="userEmail"></small>
+            </div>
+        </div>
+        <button class="btn btn-outline-light btn-sm" onclick="logout()">Logout</button>
+    </div>
+
+    <h1 class="text-center">🏥 Deteksi Penyakit</h1>
+    <p class="subtitle text-center">Masukkan gejala (pisahkan koma)</p>
+
+    <input type="text" id="gejala" class="form-control mb-3"
+           placeholder="demam, batuk, sesak napas">
+
+    <div class="text-center">
+        <button class="btn btn-primary btn-main" onclick="deteksi()">🔍 Deteksi</button>
+        <button class="btn btn-outline-light btn-main ms-2" onclick="window.print()">🖨 Cetak</button>
+    </div>
+
+    <div class="result-card" id="hasil">
+        <h4 class="text-success fw-bold">Hasil Deteksi</h4>
+        <p><b>Penyakit:</b> <span id="penyakit"></span></p>
+        <p><b>Keparahan:</b> <span id="level" class="badge badge-level"></span></p>
+        <h5 class="text-primary mt-3">💊 Solusi</h5>
+        <ul id="solusi"></ul>
+    </div>
+
+    <footer class="text-center text-white mt-4">
+        ⚠️ Edukasi saja, bukan diagnosis medis
+    </footer>
+</div>
+
+<script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+<script>AOS.init();</script>
+
+<script>
+// LOGIN MANUAL
+function loginManual(){
+    if(username.value==="user" && password.value==="12345"){
+        showApp("User","-","https://i.imgur.com/6VBx3io.png");
+    }else{
+        alert("Login gagal!");
+    }
+}
+
+// LOGIN GOOGLE
+function handleCredentialResponse(res){
+    const data=parseJwt(res.credential);
+    showApp(data.name,data.email,data.picture);
+}
+
+// SHOW APP
+function showApp(name,email,photo){
+    loginCard.classList.add("d-none");
+    appCard.classList.remove("d-none");
+    userName.innerText=name;
+    userEmail.innerText=email;
+    userPhoto.src=photo;
+}
+
+// LOGOUT
+function logout(){
+    appCard.classList.add("d-none");
+    loginCard.classList.remove("d-none");
+}
+
+// JWT PARSE
+function parseJwt(token){
+    return JSON.parse(atob(token.split('.')[1]));
+}
+
+// DETEKSI
+function deteksi(){
+    const g=gejala.value.toLowerCase();
+    let p,l,b,s=[];
+    if(g.includes("demam")&&g.includes("batuk")&&g.includes("sesak")){
+        p="Pneumonia";l="Berat";b="bg-danger";s=["Ke IGD","Paracetamol","Istirahat"];
+    }else if(g.includes("demam")&&g.includes("batuk")){
+        p="Flu";l="Sedang";b="bg-warning text-dark";s=["Obat batuk","Air hangat"];
+    }else{
+        p="Tidak diketahui";l="Ringan";b="bg-secondary";s=["Konsultasi dokter"];
+    }
+    penyakit.innerText=p;
+    level.innerText=l;
+    level.className="badge badge-level "+b;
+    solusi.innerHTML=s.map(x=>`<li>${x}</li>`).join("");
+    hasil.style.display="block";
+}
+</script>
+
+</body>
+</html>
